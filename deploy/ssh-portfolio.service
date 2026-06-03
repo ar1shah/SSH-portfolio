@@ -1,0 +1,16 @@
+[Unit]
+Description=SSH Portfolio TUI
+After=network.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+WorkingDirectory=/opt/ssh-portfolio
+ExecStart=/opt/ssh-portfolio/ssh-portfolio
+Environment=SSH_PORTFOLIO_HOST_KEY=/opt/ssh-portfolio/.ssh/ssh_portfolio_host_key
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

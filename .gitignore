@@ -1,0 +1,7 @@
+# SSH host key — generate on the server, never commit the private key
+.ssh/
+ssh_portfolio_host_key
+
+# compiled binary
+ssh-portfolio
+ssh-portfolio.exe
