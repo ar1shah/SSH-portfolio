@@ -1,4 +1,4 @@
-module github.com/ar13/ssh-portfolio
+module github.com/ar1shah/ssh-portfolio
 
 go 1.26.4
 

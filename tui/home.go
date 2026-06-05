@@ -10,7 +10,6 @@ import (
 
 
 const (
-	name  = "Ari Shah"
 	title = "CS Student · Builder"
 	bio   = "placeholder lol" +
 		"placeholder lol" +
@@ -23,7 +22,7 @@ const (
 // styles 
 
 var (
-	styleName    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("10")).MarginBottom(1)
+	styleHomeBanner = lipgloss.NewStyle().Foreground(lipgloss.Color("10")).Bold(true)
 	styleTitle   = lipgloss.NewStyle().Foreground(lipgloss.Color("2")).MarginBottom(1)
 	styleBio     = lipgloss.NewStyle().Foreground(lipgloss.Color("252")).Width(48)
 	styleContact = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
@@ -57,18 +56,20 @@ func (m homeModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m homeModel) View() string {
+	// Banner sits above the two-column block. JoinHorizontal shifts each row by
+	// the portrait width on that row, which breaks multi-line ASCII art.
+	banner := styleHomeBanner.Render(strings.Join(assets.HomeBanner, "\n"))
+
 	portrait := stylePortrait.Render(assets.Portrait)
 
-	var info strings.Builder
-	info.WriteString(styleName.Render(name) + "\n")
-	info.WriteString(styleTitle.Render(title) + "\n\n")
-	info.WriteString(styleBio.Render(bio) + "\n\n")
-	info.WriteString(styleLabel.Render("[email]  ") + styleContact.Render(contactEmail) + "\n")
-	info.WriteString(styleLabel.Render("[github] ") + styleContact.Render(contactGitHub) + "\n")
+	var details strings.Builder
+	details.WriteString(styleTitle.Render(title) + "\n\n")
+	details.WriteString(styleBio.Render(bio) + "\n\n")
+	details.WriteString(styleLabel.Render("[email]  ") + styleContact.Render(contactEmail) + "\n")
+	details.WriteString(styleLabel.Render("[github] ") + styleContact.Render(contactGitHub) + "\n")
 
-	layout := lipgloss.JoinHorizontal(lipgloss.Top, portrait, info.String())
-
+	body := lipgloss.JoinHorizontal(lipgloss.Top, portrait, details.String())
 	hint := styleHint.Render("q quit")
 
-	return "\n\n" + layout + "\n" + hint
+	return "\n\n" + banner + "\n\n" + body + "\n" + hint
 }

@@ -33,10 +33,10 @@ var systemLines = []string{
 
 // timings
 const (
-	blinkInterval  = 400 * time.Millisecond
-	bannerInterval = 80 * time.Millisecond
-	sysLineDelay   = 350 * time.Millisecond
-	spinnerDur     = 700 * time.Millisecond
+	blinkInterval  = 650 * time.Millisecond
+	bannerInterval = 140 * time.Millisecond
+	sysLineDelay   = 600 * time.Millisecond
+	spinnerDur     = 1400 * time.Millisecond
 )
 
 // lipgloss styles — green terminal aesthetic
@@ -109,7 +109,7 @@ func (m bootModel) handleTick() (bootModel, tea.Cmd) {
 	case phaseBlink:
 		m.blinkOn = !m.blinkOn
 		m.blinkCount++
-		if m.blinkCount >= 3 {
+		if m.blinkCount >= 5 {
 			m.phase = phaseBanner
 			return m, tick(bannerInterval)
 		}

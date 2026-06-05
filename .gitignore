@@ -5,3 +5,5 @@ ssh_portfolio_host_key
 # compiled binary
 ssh-portfolio
 ssh-portfolio.exe
+
+readme.md

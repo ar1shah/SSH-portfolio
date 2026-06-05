@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ar13/ssh-portfolio/tui"
+	"github.com/ar1shah/ssh-portfolio/tui"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/ssh"
 	"github.com/charmbracelet/wish"
