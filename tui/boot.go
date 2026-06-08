@@ -18,10 +18,10 @@ type BootCompleteMsg struct{}
 type bootPhase int
 
 const (
-	phaseBlink   bootPhase = iota // blinking cursor before anything appears
-	phaseBanner                   // typewriter banner
-	phaseSystem                   // fake system lines
-	phaseSpinner                  // spinner + "done"
+	phaseBlink       bootPhase = iota // blinking cursor before anything appears
+	phaseSystem                       // typewriter system log lines
+	phaseBannerFlash                  // flash ASCII name banner
+	phaseSpinner                      // spinner + "done"
 	phaseDone
 )
 
@@ -33,10 +33,12 @@ var systemLines = []string{
 
 // timings
 const (
-	blinkInterval  = 650 * time.Millisecond
-	bannerInterval = 140 * time.Millisecond
-	sysLineDelay   = 600 * time.Millisecond
-	spinnerDur     = 1400 * time.Millisecond
+	blinkInterval      = 650 * time.Millisecond
+	typewriterInterval = 45 * time.Millisecond
+	sysLinePause       = 220 * time.Millisecond
+	flashInterval      = 120 * time.Millisecond
+	flashToggles       = 6 // on/off cycles before banner stays visible
+	spinnerDur         = 1400 * time.Millisecond
 )
 
 // lipgloss styles — green terminal aesthetic
@@ -47,15 +49,16 @@ var (
 )
 
 type bootModel struct {
-	phase      bootPhase
-	bannerLine int     // how many banner lines have printed
-	sysLine    int     // how many system lines have printed
-	blinkOn    bool    // cursor blink state
-	blinkCount int     // how many blinks before moving on
-	spinner    spinner.Model
-	spinnerOn  bool
-	spinnerEnd time.Time
-	done       bool
+	phase            bootPhase
+	sysLine          int  // current system log line being typed
+	sysChar          int  // chars revealed on the current line
+	bannerVisible    bool // toggled during banner flash
+	bannerFlashCount int
+	blinkOn          bool // cursor blink state
+	blinkCount       int  // how many blinks before moving on
+	spinner          spinner.Model
+	spinnerEnd       time.Time
+	done             bool
 }
 
 func newBoot() bootModel {
@@ -110,27 +113,37 @@ func (m bootModel) handleTick() (bootModel, tea.Cmd) {
 		m.blinkOn = !m.blinkOn
 		m.blinkCount++
 		if m.blinkCount >= 5 {
-			m.phase = phaseBanner
-			return m, tick(bannerInterval)
+			m.phase = phaseSystem
+			return m, tick(typewriterInterval)
 		}
 		return m, tick(blinkInterval)
 
-	case phaseBanner:
-		m.bannerLine++
-		if m.bannerLine >= len(assets.Banner) {
-			m.phase = phaseSystem
-			return m, tick(sysLineDelay)
-		}
-		return m, tick(bannerInterval)
-
 	case phaseSystem:
-		m.sysLine++
-		if m.sysLine >= len(systemLines) {
+		line := systemLines[m.sysLine]
+		if m.sysChar < len(line) {
+			m.sysChar++
+			return m, tick(typewriterInterval)
+		}
+		if m.sysLine < len(systemLines)-1 {
+			m.sysLine++
+			m.sysChar = 0
+			return m, tick(sysLinePause)
+		}
+		m.sysLine = len(systemLines) // mark all log lines complete for rendering
+		m.phase = phaseBannerFlash
+		m.bannerVisible = true
+		return m, tick(flashInterval)
+
+	case phaseBannerFlash:
+		m.bannerVisible = !m.bannerVisible
+		m.bannerFlashCount++
+		if m.bannerFlashCount >= flashToggles {
+			m.bannerVisible = true
 			m.phase = phaseSpinner
 			m.spinnerEnd = time.Now().Add(spinnerDur)
 			return m, tea.Batch(m.spinner.Tick, tick(10*time.Millisecond))
 		}
-		return m, tick(sysLineDelay)
+		return m, tick(flashInterval)
 	}
 	return m, nil
 }
@@ -149,16 +162,26 @@ func (m bootModel) View() string {
 		}
 		sb.WriteString(fmt.Sprintf("  %s\n", cursor))
 
-	case phaseBanner, phaseSystem, phaseSpinner, phaseDone:
-		// banner lines printed so far
-		for i := 0; i < m.bannerLine && i < len(assets.Banner); i++ {
-			sb.WriteString(styleBanner.Render("  "+assets.Banner[i]) + "\n")
-		}
-		sb.WriteString("\n")
-
-		// system lines
+	default:
+		// completed system log lines
 		for i := 0; i < m.sysLine && i < len(systemLines); i++ {
 			sb.WriteString(styleGreen.Render("  "+systemLines[i]) + "\n")
+		}
+
+		// current line still typing
+		if m.phase == phaseSystem && m.sysLine < len(systemLines) {
+			line := systemLines[m.sysLine]
+			typed := line[:m.sysChar]
+			cursor := styleGreen.Render("█")
+			sb.WriteString(styleGreen.Render("  "+typed) + cursor + "\n")
+		}
+
+		// banner flashes in after the log finishes
+		if m.phase >= phaseBannerFlash && m.bannerVisible {
+			sb.WriteString("\n")
+			for _, line := range assets.Banner {
+				sb.WriteString(styleBanner.Render("  "+line) + "\n")
+			}
 		}
 
 		if m.phase == phaseSpinner {
@@ -169,6 +192,5 @@ func (m bootModel) View() string {
 		}
 	}
 
-	sb.WriteString(styleDim.Render("\n\n  press any key to skip"))
 	return sb.String()
 }
